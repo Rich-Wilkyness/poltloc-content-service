@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<version>3.5.4</version>
+		<relativePath/> <!-- lookup parent from repository -->
+	</parent>
+	<groupId>com.poltloc</groupId>
+	<artifactId>poltloc-content-service</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>poltloc-content-service</name>
+	<description>Content ingestion (scrape/curate) and read APIs service owning Postgres</description>
+	<url/>
+	<licenses>
+		<license/>
+	</licenses>
+	<developers>
+		<developer/>
+	</developers>
+	<scm>
+		<connection/>
+		<developerConnection/>
+		<tag/>
+		<url/>
+	</scm>
+	<properties>
+		<java.version>17</java.version>
+		<spring-ai.version>1.0.0</spring-ai.version>
+		<spring-cloud.version>2025.0.0</spring-cloud.version>
+	</properties>
+	<dependencies>
+
+		<!-- =============================================================== -->
+		<!-- CORE WEB + ACTUATOR (pick WebFlux or Web MVC; using WebFlux here) -->
+		<!-- Note: JPA/Jsoup/PDFBox are blocking; offload blocking work to boundedElastic -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-webflux</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- =============================================================== -->
+		<!-- DATA & DATABASE (JPA + Postgres + Migrations) -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+
+		<!-- =============================================================== -->
+		<!-- SCRAPING & DOCUMENT PROCESSING -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>1.17.2</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.1</version>
+		</dependency>
+		<!-- Optional: Apache Tika for content detection/HTML/PDF helpers -->
+		<!-- <dependency>
+			<groupId>org.apache.tika</groupId>
+			<artifactId>tika-core</artifactId>
+			<version>3.0.0</version>
+		</dependency> -->
+
+		<!-- =============================================================== -->
+		<!-- AI ENRICHMENT (Optional - pick one provider; remove others) -->
+		<!-- Spring AI is for LLM integration, not PDF parsing -->
+		<!-- =============================================================== -->
+		<!-- Optional: Spring AI PDF document reader (wraps PDFBox for AI pipelines) -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-pdf-document-reader</artifactId>
+		</dependency>
+		<!-- AI provider starters moved to opt-in Maven profiles below -->
+
+		<!-- =============================================================== -->
+		<!-- CONFIGURATION & SERVICE DISCOVERY -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-config</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+		</dependency>
+
+		<!-- =============================================================== -->
+		<!-- OBSERVABILITY & TRACING -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-tracing-bridge-brave</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.zipkin.reporter2</groupId>
+			<artifactId>zipkin-reporter-brave</artifactId>
+		</dependency>
+
+		<!-- =============================================================== -->
+		<!-- TESTING -->
+		<!-- =============================================================== -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
+	<!-- ===================================================================== -->
+	<!-- OPTIONAL AI PROVIDER PROFILES (activate when needed)                  -->
+	<!-- Usage examples:                                                       -->
+	<!--   mvnw -Pai-openai spring-boot:run                                    -->
+	<!--   mvnw -Pai-anthropic spring-boot:run                                 -->
+	<!-- Configure provider credentials via Config Server (env or properties). -->
+	<!-- ===================================================================== -->
+	<profiles>
+		<profile>
+			<id>ai-openai</id>
+			<activation>
+				<property>
+					<name>env.OPENAI_API_KEY</name>
+				</property>
+			</activation>
+			<dependencies>
+				<dependency>
+					<groupId>org.springframework.ai</groupId>
+					<artifactId>spring-ai-openai-spring-boot-starter</artifactId>
+					<version>${spring-ai.version}</version>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.springframework.cloud</groupId>
+				<artifactId>spring-cloud-dependencies</artifactId>
+				<version>${spring-cloud.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>
